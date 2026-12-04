@@ -1,87 +1,109 @@
-name: BilaKey 2.5.5 CI
-
+name: BilaKey desktop
 on:
-  push:
-    branches: [main, "feat/**", "fix/**"]
   pull_request:
-
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
-
 jobs:
-  core-audit:
+  audit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.23.x"
+          go-version: '1.23.x'
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Oracle self-test
+          node-version: '22'
+      - name: CVNSS tables and policy
         run: |
-          node - <<'NODE'
-          const c = require('./reference/cvnss4_0_converter.pro.v5_1.bilakey_core.js');
-          const result = c.selfTest();
-          console.log({version: c.VERSION, audit: c.audit(), result});
-          if (!result.ok) process.exit(1);
-          NODE
-      - name: Re-generate locked Go table
-        run: |
-          mkdir -p .build
-          rm -rf .build/generated .build/committed
-          mkdir -p .build/generated .build/committed
+          set -euo pipefail
+          node -e "if (!require('./reference/cvnss/oracle.js').selfTest().ok) process.exit(1)"
+          mkdir -p .build/committed
           python3 tools/python/generate_cvnss_go.py reference/cvnss --out-dir .build/generated
           gofmt -w .build/generated/*.go
           cp internal/core/cvnss_generated_*.go .build/committed/
           diff -ru .build/generated .build/committed
-      - name: Independent policy audit
-        run: |
           python3 tools/python/audit_cvnss.py reference/cvnss --out .build/collision_audit.tsv
-          g++ -std=c++17 -O2 -Wall -Wextra -Werror tools/cpp/collision_stats.cpp -o .build/collision_stats
-          .build/collision_stats .build/collision_audit.tsv
-      - name: Format, test and vet
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror tools/cpp/collision_stats.cpp -o .build/stats
+          .build/stats .build/collision_audit.tsv
+      - name: Test, race, vet and fuzz
         run: |
-          test "$(cat VERSION)" = "2.5.5"
+          set -euo pipefail
           test -z "$(gofmt -l cmd internal)"
-          go test ./... -count=1
+          go test -race ./... -count=1
           go vet ./...
-      - name: Race test
-        run: go test -race ./internal/core ./internal/hotkey ./internal/macro ./internal/settings ./internal/typingstate -count=1
-      - name: Short fuzz smoke
-        run: go test ./internal/core -run '^$' -fuzz FuzzDecodeCVNSSDoesNotPanic -fuzztime 5s
-
-  windows-build:
+          GOOS=windows GOARCH=amd64 go vet -unsafeptr=false ./...
+          go test ./internal/core -run '^$' -fuzz FuzzDecodeCVNSSDoesNotPanic -fuzztime 5s
+  harness:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: amd64
-            suffix: x64
-          - arch: "386"
-            suffix: x86
-          - arch: arm64
-            suffix: arm64
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.23.x"
-      - name: Cross-build
+          go-version: '1.23.x'
+      - name: Start and reopen Harness Open Source with Docker
         env:
-          GOOS: windows
-          GOARCH: ${{ matrix.arch }}
-          CGO_ENABLED: "0"
-        run: |
-          mkdir -p dist
-          go build -trimpath -ldflags='-s -w -H windowsgui -buildid=' -o dist/BilaKey-PC-2.5.5-CVNSS-Core-${{ matrix.suffix }}.exe ./cmd/bilakey
+          BILAKEY_HARNESS_SMOKE: '1'
+        run: go test -v ./internal/harness -run '^TestDockerService$' -timeout 6m
+  package:
+    needs: audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+      - run: sudo apt-get update -qq && sudo apt-get install -y nsis
+      - run: scripts/package_windows.sh
+      - run: cd dist && sha256sum -c SHA256SUMS-*.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: BilaKey-PC-2.5.5-${{ matrix.suffix }}
-          path: dist/*.exe
+          name: BilaKey-PC-Windows
+          path: dist/*
           if-no-files-found: error
+  windows:
+    needs: package
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+      - name: Native controls, DPAPI and Office
+        run: go test ./... -count=1
+      - uses: actions/download-artifact@v4
+        with:
+          name: BilaKey-PC-Windows
+          path: dist
+      - name: Install and remove for the current user
+        shell: pwsh
+        run: |
+          $v = (Get-Content VERSION).Trim()
+          $setup = Resolve-Path "dist/BilaKey-PC-$v-Setup.exe"
+          $dir = Join-Path $env:LOCALAPPDATA "Programs\BilaKeyPC"
+          $p = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer exit $($p.ExitCode)" }
+          $installed = Get-FileHash "$dir\BilaKey.exe"
+          $portable = Get-FileHash "dist/BilaKey-PC-$v-x64.exe"
+          if ($installed.Hash -ne $portable.Hash) { throw "Wrong native binary" }
+          $app = Start-Process "$dir\BilaKey.exe" -PassThru
+          try {
+            $limit = (Get-Date).AddSeconds(20)
+            do {
+              Start-Sleep -Milliseconds 200
+              $app.Refresh()
+            } while (!$app.HasExited -and !$app.MainWindowHandle -and (Get-Date) -lt $limit)
+            if ($app.HasExited -or !$app.MainWindowHandle) { throw "Installed application did not open" }
+            $busy = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+            if ($busy.ExitCode -ne 2) { throw "Setup did not detect the active keyboard" }
+            Add-Type -Namespace BilaKeyTest -Name Window -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);'
+            if (![BilaKeyTest.Window]::PostMessage($app.MainWindowHandle, 0x111, [IntPtr]102, [IntPtr]0)) { throw "Could not close the installed application" }
+            if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw "Application did not exit normally" }
+          } finally {
+            if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }
+          }
+          $p = Start-Process "$dir\Uninstall.exe" -ArgumentList "/S _?=$dir" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Test-Path "$dir\BilaKey.exe")) { throw "Uninstall failed" }

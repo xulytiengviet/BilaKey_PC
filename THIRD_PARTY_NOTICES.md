@@ -30,3 +30,13 @@ Ghi nhận hỗ trợ nền tảng:
 Phát triển và duy trì: **Long Ngo, 2026**.
 
 Phần mã nguồn mới của BilaKey PC được phát hành theo MIT License, xem `LICENSE`.
+
+## 4. Mô hình phục hồi dấu
+
+BilaKey nhúng mô hình đếm do Chữ không dấu Studio chuyển từ Underthesea, tại commit `ef5726a88f09a335037d7617de598fb440f856e0`. Bản Go dùng xác suất unigram/bigram và giải mã Viterbi cho văn bản, cùng dự đoán có giới hạn cho thao tác gõ trực tiếp. Mô hình có 13.563 unigram và 224.993 bigram. Copyright 2017 UndertheseaNLP, Apache License 2.0. [Nguồn và lịch sử chuyển đổi](https://github.com/xulytiengviet/chukhongdau/blob/ef5726a88f09a335037d7617de598fb440f856e0/site/SOURCES.md) · [Toàn văn giấy phép](internal/restore/LICENSE.txt)
+
+## 5. Unicode và Windows
+
+Các module `golang.org/x/text` và `golang.org/x/sys` của The Go Authors dùng giấy phép BSD-3-Clause. [Toàn văn giấy phép](docs/GO_X_LICENSE.txt)
+
+Giao diện chat Win32 sử dụng giao thức công khai của DeepSeek. Docker tải image Harness khi người dùng bật dịch vụ cục bộ. [DeepSeek chat-demo](https://github.com/deepseek-ai/chat-demo) · [Harness Open Source](https://github.com/harness/harness)

@@ -101,6 +101,11 @@ func (a *App) handleShiftUp(nowMS int64) bool {
 
 func (a *App) handleKeydown(vk uint32) bool {
 	cfg := a.runtimeConfig()
+	focus := focusedControl()
+	if focus != a.focus {
+		a.resetComposition()
+		a.focus = focus
+	}
 
 	// Global shortcuts are resolved without I/O. The UI thread performs state
 	// changes, which keeps WH_KEYBOARD_LL responsive and avoids stealing Ctrl+Tab.
@@ -129,7 +134,7 @@ func (a *App) handleKeydown(vk uint32) bool {
 		a.resetComposition()
 		return false
 	}
-	if cfg.PauseInPasswordFields && isNativePasswordField() {
+	if a.literalInputs[focus] || (cfg.PauseInPasswordFields && isNativePasswordField(focus)) {
 		a.resetComposition()
 		return false
 	}
@@ -155,7 +160,7 @@ func (a *App) handleKeydown(vk uint32) bool {
 		a.resetComposition()
 		return false
 	}
-	if cfg.InputMethod != core.MethodVNITelex && unicode.IsDigit(ch) {
+	if cfg.InputMethod != core.MethodVNITelex && cfg.InputMethod != core.MethodAuto && unicode.IsDigit(ch) {
 		// Numbers are literal delimiters for CVNSS; VNI/Telex consumes them as VNI control keys.
 		a.resetComposition()
 		return false
@@ -199,13 +204,19 @@ func (a *App) handleKeydown(vk uint32) bool {
 	return true
 }
 
-func isNativePasswordField() bool {
+func focusedControl() uintptr {
 	info := guiThreadInfo{CbSize: uint32(unsafe.Sizeof(guiThreadInfo{}))}
 	r, _, _ := procGetGUIThreadInfo.Call(0, uintptr(unsafe.Pointer(&info)))
-	if r == 0 || info.HwndFocus == 0 {
+	if r == 0 {
+		return 0
+	}
+	return info.HwndFocus
+}
+func isNativePasswordField(focus uintptr) bool {
+	if focus == 0 {
 		return false
 	}
-	style, _, _ := procGetWindowLongW.Call(info.HwndFocus, uintptr(GWL_STYLE))
+	style, _, _ := procGetWindowLongW.Call(focus, uintptr(GWL_STYLE))
 	return uint32(style)&ES_PASSWORD != 0
 }
 
@@ -224,6 +235,7 @@ func (a *App) handleBackspace(useClipboard bool, restoreAfterDelimiter bool) boo
 	if a.raw == "" {
 		if restoreAfterDelimiter && a.lastCommit.valid {
 			s := a.lastCommit
+			a.previousWord = s.previousWord
 			a.raw = s.raw
 			a.rendered = s.rendered
 			a.wordCase = s.wordCase
@@ -267,45 +279,49 @@ func (a *App) commitDelimiter(delim string, useClipboard bool, macroEnabled bool
 	rendered := a.rendered
 	capsBefore := a.caps.Snapshot()
 	wordCase := a.wordCase
-
-	a.raw, a.rendered = "", ""
-	a.wordCase = wordCase
-	a.wordCaseActive = false
-	if raw != "" && restoreAfterDelimiter {
-		a.lastCommit = commitSnapshot{
-			valid:      true,
-			raw:        raw,
-			rendered:   rendered,
-			wordCase:   wordCase,
-			capsBefore: capsBefore,
-			delimiter:  delim,
+	before := a.previousWord
+	result := rendered
+	macroMatch := false
+	if macroEnabled && raw != "" {
+		if replacement, ok := a.macros.Lookup(raw); ok {
+			result = replacement
+			macroMatch = true
 		}
-	} else {
-		// A second delimiter (for example period + space) invalidates the
-		// single-step rollback snapshot, preventing accidental restoration of
-		// the wrong word.
-		a.lastCommit = commitSnapshot{}
+	}
+	if !macroMatch && raw != "" && a.runtimeConfig().InputMethod == core.MethodPlain {
+		if model := a.restorer.Load(); model != nil {
+			result = model.Next(before, rendered)
+		}
+	}
+	a.raw, a.rendered = "", ""
+	a.wordCaseActive = false
+	a.lastCommit = commitSnapshot{}
+	if raw != "" && restoreAfterDelimiter && !macroMatch {
+		a.lastCommit = commitSnapshot{valid: true, raw: raw, rendered: result, wordCase: wordCase, capsBefore: capsBefore, delimiter: delim, previousWord: before}
+	}
+	if a.runtimeConfig().InputMethod != core.MethodPlain || delim != " " || macroMatch {
+		a.previousWord = ""
+	} else if raw != "" {
+		a.previousWord = result
 	}
 	a.caps.ObserveDelimiter(delim)
 	a.mu.Unlock()
-
 	if strings.ContainsAny(delim, ".!?\r\n") {
 		a.refreshMainStatus()
 	}
-
-	if macroEnabled && raw != "" {
-		if replacement, ok := a.macros.Lookup(raw); ok {
-			a.mu.Lock()
-			a.lastCommit = commitSnapshot{}
-			a.mu.Unlock()
-			if err := replaceRendered(rendered, replacement, useClipboard, a.mainHwnd); err != nil {
-				a.feedback("Lỗi gõ tắt: " + err.Error())
-				return false
-			}
-			if err := sendUnicodeText(delim); err != nil {
-				return false
-			}
-			return true
+	if result != rendered {
+		if err := replaceRendered(rendered, result, useClipboard, a.mainHwnd); err != nil {
+			a.resetComposition()
+			a.feedback(err.Error())
+			return false
+		}
+		switch delim {
+		case "\r":
+			return sendLiteralKey(VK_RETURN) == nil
+		case "\t":
+			return sendLiteralKey(VK_TAB) == nil
+		default:
+			return sendUnicodeText(delim) == nil
 		}
 	}
 	return false

@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-VERSION="2.5.5"
+VERSION="$(cat VERSION)"
 GO_BIN="${GO_BIN:-go}"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 GOFMT_BIN="${GOFMT_BIN:-$(command -v gofmt)}"
@@ -14,13 +14,6 @@ export GOFLAGS="${GOFLAGS:-} -buildvcs=false"
 export SOURCE_DATE_EPOCH="1783760400"
 
 mkdir -p dist docs .build
-rm -f "dist/BilaKey-PC-${VERSION}-CVNSS-Core-x64.exe" \
-  "dist/BilaKey-PC-${VERSION}-CVNSS-Core-x64.exe.xz" \
-  "dist/BilaKey-PC-${VERSION}-CVNSS-Core-x86.exe" \
-  "dist/BilaKey-PC-${VERSION}-CVNSS-Core-x86.exe.xz" \
-  "dist/BilaKey-PC-${VERSION}-CVNSS-Core-arm64.exe" \
-  "dist/BilaKey-PC-${VERSION}-CVNSS-Core-arm64.exe.xz"
-
 node - "$ORACLE" <<'NODE'
 const path = require("path");
 const converter = require(path.resolve(process.argv[2]));
@@ -52,21 +45,5 @@ CGO_ENABLED=1 "$GO_BIN" test -race ./... -count=1
 GOOS=windows GOARCH=amd64 "$GO_BIN" vet -unsafeptr=false ./...
 "$GO_BIN" test ./internal/core -run '^$' -bench . -benchmem -count=1
 
-COMMON_LDFLAGS="-s -w -H windowsgui -buildid="
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 "$GO_BIN" build -trimpath -ldflags "$COMMON_LDFLAGS" \
-  -o "dist/BilaKey-PC-${VERSION}-CVNSS-Core-x64.exe" ./cmd/bilakey
-CGO_ENABLED=0 GOOS=windows GOARCH=386 "$GO_BIN" build -trimpath -ldflags "$COMMON_LDFLAGS" \
-  -o "dist/BilaKey-PC-${VERSION}-CVNSS-Core-x86.exe" ./cmd/bilakey
-CGO_ENABLED=0 GOOS=windows GOARCH=arm64 "$GO_BIN" build -trimpath -ldflags "$COMMON_LDFLAGS" \
-  -o "dist/BilaKey-PC-${VERSION}-CVNSS-Core-arm64.exe" ./cmd/bilakey
-
-xz -9e -f -k "dist/BilaKey-PC-${VERSION}-CVNSS-Core-x64.exe"
-xz -9e -f -k "dist/BilaKey-PC-${VERSION}-CVNSS-Core-x86.exe"
-xz -9e -f -k "dist/BilaKey-PC-${VERSION}-CVNSS-Core-arm64.exe"
-xz -t dist/BilaKey-PC-${VERSION}-CVNSS-Core-*.xz
-
-file dist/BilaKey-PC-${VERSION}-CVNSS-Core-*.exe
-sha256sum dist/BilaKey-PC-${VERSION}-CVNSS-Core-*.exe \
-  dist/BilaKey-PC-${VERSION}-CVNSS-Core-*.xz > SHA256SUMS.txt
-wc -c dist/BilaKey-PC-${VERSION}-CVNSS-Core-*.exe \
-  dist/BilaKey-PC-${VERSION}-CVNSS-Core-*.xz
+scripts/package_windows.sh
+(cd dist && sha256sum -c "SHA256SUMS-${VERSION}.txt")

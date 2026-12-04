@@ -3,6 +3,7 @@
 package win
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,17 +14,19 @@ import (
 
 	"github.com/xulytiengviet/BilaKey_PC/internal/core"
 	"github.com/xulytiengviet/BilaKey_PC/internal/macro"
+	"github.com/xulytiengviet/BilaKey_PC/internal/restore"
 	"github.com/xulytiengviet/BilaKey_PC/internal/settings"
 	"github.com/xulytiengviet/BilaKey_PC/internal/typingstate"
 )
 
 type commitSnapshot struct {
-	valid      bool
-	raw        string
-	rendered   string
-	wordCase   typingstate.WordCase
-	capsBefore typingstate.Snapshot
-	delimiter  string
+	previousWord string
+	valid        bool
+	raw          string
+	rendered     string
+	wordCase     typingstate.WordCase
+	capsBefore   typingstate.Snapshot
+	delimiter    string
 }
 
 type themeHandles struct {
@@ -44,28 +47,38 @@ type themeHandles struct {
 }
 
 type App struct {
-	mu             sync.Mutex
-	store          *settings.Store
-	macros         *macro.Table
-	engine         atomic.Pointer[core.Engine]
-	runtimeCfg     atomic.Value // settings.Config
-	mainHwnd       uintptr
-	optionsHwnd    uintptr
-	macroHwnd      uintptr
-	hook           uintptr
-	raw            string
-	rendered       string
-	wordCase       typingstate.WordCase
-	wordCaseActive bool
-	lastCommit     commitSnapshot
-	caps           *typingstate.Capitalizer
-	controls       map[int]uintptr
-	macroControls  map[int]uintptr
-	theme          themeHandles
-	iconSmall      uintptr
-	iconBig        uintptr
-	trayAdded      bool
-	exiting        bool
+	taskbarCreated          uint32
+	assistant               assistantWindow
+	officeHwnd, serviceHwnd uintptr
+	literalInputs           map[uintptr]bool
+	focus                   uintptr
+	previousWord            string
+	restorer                atomic.Pointer[restore.Model]
+	lifetime                context.Context
+	shutdown                context.CancelFunc
+	harnessJob              *backgroundJob
+	mu                      sync.Mutex
+	store                   *settings.Store
+	macros                  *macro.Table
+	engine                  atomic.Pointer[core.Engine]
+	runtimeCfg              atomic.Value // settings.Config
+	mainHwnd                uintptr
+	optionsHwnd             uintptr
+	macroHwnd               uintptr
+	hook                    uintptr
+	raw                     string
+	rendered                string
+	wordCase                typingstate.WordCase
+	wordCaseActive          bool
+	lastCommit              commitSnapshot
+	caps                    *typingstate.Capitalizer
+	controls                map[int]uintptr
+	macroControls           map[int]uintptr
+	theme                   themeHandles
+	iconSmall               uintptr
+	iconBig                 uintptr
+	trayAdded               bool
+	exiting                 bool
 }
 
 var currentApp *App
@@ -76,7 +89,9 @@ func NewApp(store *settings.Store) (*App, error) {
 	if err := macros.Load(); err != nil {
 		return nil, fmt.Errorf("đọc bảng gõ tắt: %w", err)
 	}
+	ctx, cancel := context.WithCancel(context.Background())
 	app := &App{
+		lifetime: ctx, shutdown: cancel, literalInputs: make(map[uintptr]bool),
 		store:         store,
 		macros:        macros,
 		caps:          typingstate.New(cfg.AutoCapInitial, cfg.AutoCapSentence, cfg.DoubleShiftCaps),
@@ -92,6 +107,13 @@ func NewApp(store *settings.Store) (*App, error) {
 func (a *App) rebuildEngine() {
 	cfg := a.store.Get()
 	a.runtimeCfg.Store(cfg)
+	if cfg.InputMethod == core.MethodPlain && a.restorer.Load() == nil {
+		if model, err := restore.Load(); err == nil {
+			a.restorer.Store(model)
+		} else {
+			messageBox(a.mainHwnd, settings.AppName, err.Error(), MB_OK|MB_ICONWARNING)
+		}
+	}
 	a.engine.Store(core.New(cfg.InputMethod, core.Options{
 		OldToneStyle:        cfg.OldToneStyle,
 		FreeToneMarking:     cfg.FreeToneMarking,
@@ -112,6 +134,7 @@ func (a *App) runtimeConfig() settings.Config {
 }
 
 func (a *App) Run() error {
+	defer a.shutdown()
 	mutex, alreadyRunning, err := acquireSingleInstance()
 	if err != nil {
 		return err
@@ -134,18 +157,21 @@ func (a *App) Run() error {
 	if err := a.createMainWindow(); err != nil {
 		return err
 	}
+	id, _, _ := user32.NewProc("RegisterWindowMessageW").Call(uintptr(unsafe.Pointer(utf16Ptr("TaskbarCreated"))))
+	a.taskbarCreated = uint32(id)
+	var startupStatus string
 	if err := a.installTrayIcon(); err != nil {
-		messageBox(a.mainHwnd, "BilaKey PC", "Không thể tạo biểu tượng khay hệ thống: "+err.Error(), MB_OK|MB_ICONWARNING)
+		startupStatus = "Khay hệ thống chưa sẵn sàng. Có thể dùng cửa sổ chính."
 	}
 	defer a.removeTrayIcon()
 
 	if err := a.installKeyboardHook(); err != nil {
-		messageBox(a.mainHwnd, "BilaKey PC", "Không thể cài keyboard hook toàn cục: "+err.Error(), MB_OK|MB_ICONWARNING)
+		startupStatus = "Bộ gõ toàn cục chưa sẵn sàng: " + err.Error()
 	}
 	defer a.uninstallKeyboardHook()
 
 	cfg := a.runtimeConfig()
-	if cfg.ShowDialogAtStartup {
+	if cfg.ShowDialogAtStartup || startupStatus != "" {
 		procShowWindow.Call(a.mainHwnd, SW_SHOW)
 	} else {
 		procShowWindow.Call(a.mainHwnd, SW_HIDE)
@@ -153,6 +179,12 @@ func (a *App) Run() error {
 	procUpdateWindow.Call(a.mainHwnd)
 	a.refreshMainStatus()
 
+	if startupStatus != "" {
+		a.feedback(startupStatus)
+	}
+	if cfg.StartHarness {
+		a.startHarness(false)
+	}
 	var m msg
 	for {
 		r, _, err := procGetMessageW.Call(uintptr(unsafe.Pointer(&m)), 0, 0, 0)
@@ -161,6 +193,20 @@ func (a *App) Run() error {
 		}
 		if r == 0 {
 			break
+		}
+		if m.Message >= 0x0100 && m.Message <= 0x0109 {
+			dialog := false
+			for _, h := range []uintptr{a.assistant.hwnd, a.serviceHwnd, a.officeHwnd} {
+				if h != 0 {
+					if used, _, _ := isDialogMessage.Call(h, uintptr(unsafe.Pointer(&m))); used != 0 {
+						dialog = true
+						break
+					}
+				}
+			}
+			if dialog {
+				continue
+			}
 		}
 		procTranslateMessage.Call(uintptr(unsafe.Pointer(&m)))
 		procDispatchMessageW.Call(uintptr(unsafe.Pointer(&m)))
@@ -194,6 +240,7 @@ func (a *App) updateConfig(fn func(*settings.Config)) {
 func (a *App) resetComposition() {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	a.previousWord = ""
 	a.raw = ""
 	a.rendered = ""
 	a.wordCase = typingstate.WordCase{}
@@ -204,6 +251,7 @@ func (a *App) resetComposition() {
 func (a *App) resetTypingState() {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	a.previousWord = ""
 	a.raw = ""
 	a.rendered = ""
 	a.wordCase = typingstate.WordCase{}
@@ -219,14 +267,15 @@ func (a *App) capsModeLabel() string {
 }
 
 func (a *App) cycleCVNSSCandidate() {
-	if a.runtimeConfig().InputMethod != core.MethodCVNSS {
-		a.feedback("Đổi ứng viên chỉ dùng cho CVNSS4.0")
+	method := a.runtimeConfig().InputMethod
+	if method != core.MethodCVNSS && method != core.MethodAuto {
+		a.feedback("Chọn CVNSS4.0 hoặc Tự động để đổi cách đọc.")
 		return
 	}
 	a.mu.Lock()
 	raw := a.raw
 	oldRendered := a.rendered
-	candidates := core.CVNSSCandidates(raw)
+	candidates := a.engine.Load().Alternatives(raw)
 	if raw == "" || len(candidates) < 2 {
 		a.mu.Unlock()
 		a.feedback("Từ hiện tại không có nhập nhằng CVNSS4.0")
@@ -255,15 +304,12 @@ func (a *App) refreshMainStatus() {
 	if !cfg.Enabled {
 		state = "ĐANG TẮT"
 	}
-	methodRole := "CVNSS4.0 · LÕI"
-	if cfg.InputMethod == core.MethodVNITelex {
-		methodRole = "VNI/TELEX · TỰ NHẬN DẠNG"
-	}
+	methodRole := cfg.InputMethod
 	if hwnd := a.controls[idStatus]; hwnd != 0 {
 		setWindowText(hwnd, fmt.Sprintf("   ✓  %s   •   %s   •   Unicode", state, methodRole))
 	}
 	if hwnd := a.controls[idCapsStatus]; hwnd != 0 {
-		setWindowText(hwnd, "   ⌨  Ctrl+Shift+1: CVNSS4.0   •   Ctrl+Shift+2: VNI/Telex   •   Ctrl+Shift+0: ứng viên")
+		setWindowText(hwnd, "   ⌨  Ctrl+Shift + 1–4 chọn kiểu gõ   •   0 đổi ứng viên   •   5 mở trợ lý")
 	}
 	if hwnd := a.controls[idToggle]; hwnd != 0 {
 		setWindowText(hwnd, "BẬT/TẮT")
@@ -279,10 +325,10 @@ func (a *App) configFolder() string {
 
 func (a *App) showHelp() {
 	text := "BilaKey PC " + settings.AppVersion + " · CVNSS Core Edition\r\n\r\n" +
-		"1. BilaKey chỉ có hai kiểu gõ: CVNSS4.0 và VNI/Telex.\r\n" +
+		"1. Ctrl+Shift+1 CVNSS4.0, +2 VNI/Telex, +3 Tự động, +4 Không dấu.\r\n" +
 		"2. VNI/Telex tự nhận cả phím chữ Telex và phím số VNI; có thể đổi cách gõ giữa từng từ.\r\n" +
-		"3. Ctrl+Shift+Space bật/tắt; Ctrl+Shift+1 chọn CVNSS4.0; Ctrl+Shift+2 chọn VNI/Telex.\r\n" +
-		"4. Ctrl+Shift+0 đổi ứng viên khi mã CVNSS có nhiều cách giải.\r\n" +
+		"3. Ctrl+Shift+Space bật/tắt. Ctrl+Shift+5 mở Trợ lý & văn phòng.\r\n" +
+		"4. Ctrl+Shift+0 đổi cách đọc mơ hồ. Chế độ Không dấu thêm dấu khi kết thúc từ.\r\n" +
 		"5. Đầu ra luôn là Unicode; chữ đầu tiên và chữ sau . ! ? tự động viết hoa.\r\n" +
 		"6. Shift×1 viết hoa một chữ; Shift×2 khóa viết hoa liên tục.\r\n" +
 		"7. Backspace ngay sau dấu cách/dấu câu quay lại từ vừa gõ để sửa tiếp.\r\n" +
@@ -304,7 +350,7 @@ func (a *App) showAbout() {
 		"Dự án: CVNSS4.0\r\n" +
 		"Hỗ trợ CVNSS4.0: NNC Trần Tư Bình và cộng đồng.\r\n" +
 		"Giấy phép: MIT\r\n\r\n" +
-		"Riêng tư: không telemetry, không network runtime."
+		"Bộ gõ hoạt động cục bộ. Nút Gửi trong Trợ lý dùng API DeepSeek."
 	messageBox(a.mainHwnd, "THÔNG TIN · BilaKey PC", text, MB_OK|MB_ICONINFORMATION)
 }
 func (a *App) showSettingsInfo() {

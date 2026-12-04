@@ -1,5 +1,12 @@
 # 📝 Changelog
 
+## 2.6.0
+
+- Thêm chế độ gõ hỗn hợp VNI, Telex, CVNSS4.0 cùng đầu ra Unicode NFC. Có thể đổi ứng viên hoặc xuất lại chuỗi phím và mã CVNSS4.0.
+- Khôi phục dấu ngay khi kết thúc từ và giải mã ngữ cảnh cả đoạn bằng mô hình bigram của Chữ không dấu Studio.
+- Mở trợ lý DeepSeek, cấu hình dịch vụ, email và lịch học từ khay hệ thống. Thêm bộ cài cho người dùng hiện tại trên x86, x64 và ARM64.
+
+
 ## 2.5.5 — UI/UX Edition · 2026-07-31
 
 - Mở rộng cửa sổ chính lên 1000 × 650 px và tổ chức lại toàn bộ bố cục.

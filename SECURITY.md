@@ -30,3 +30,9 @@ Cam kết 2.0:
 ## Giới hạn đã biết
 
 Control mật khẩu tùy biến của Chromium/Electron không phải lúc nào cũng mang `ES_PASSWORD`. Vì thế bản chưa qua password matrix không được xem là hoàn tất Gate D.
+
+## Dữ liệu của trợ lý 2.6
+
+Keyboard hook xử lý phím và ngữ cảnh cục bộ. Khi người dùng bấm **Gửi DeepSeek**, cửa sổ trợ lý gửi nội dung tới `https://api.deepseek.com/chat/completions`. Lịch sử chat trong RAM được xóa khi đóng Trợ lý hoặc bắt đầu cuộc chat mới. Dịch và soát lỗi gửi riêng từng yêu cầu. Ô nhập khóa DeepSeek luôn được loại khỏi bộ gõ. Khóa cấu hình dùng Windows DPAPI theo tài khoản người dùng và có thể xóa trong ứng dụng.
+
+Email mở qua trình xử lý `mailto:` của Windows. Dữ liệu lịch được ghi tại đường dẫn người dùng chọn. Dịch vụ Harness cục bộ có cổng web trên loopback và volume riêng. Tùy chọn chạy Harness cùng BilaKey mặc định tắt.

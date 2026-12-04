@@ -2,16 +2,6 @@ name: Publish BilaKey PC 2.5.5
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/release-2.5.5.yml"
-      - "VERSION"
-      - "README.md"
-      - "CHANGELOG.md"
-      - "docs/RELEASE_NOTES_2.5.5.md"
-      - "internal/settings/**"
-      - "internal/win/**"
 
 permissions:
   contents: write
@@ -22,6 +12,7 @@ concurrency:
 
 jobs:
   publish:
+    if: github.ref == 'refs/tags/2.5.5'
     name: Build, verify and publish Windows package
     runs-on: ubuntu-latest
 

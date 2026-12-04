@@ -35,6 +35,10 @@ func IsLikelyVietnameseSyllable(word string) bool {
 		}
 	}
 	rest := strings.TrimPrefix(word, initial)
+	// In "gì", "gìn" and "giếng", i belongs to the nucleus.
+	if initial == "gi" && (rest == "" || !isVowel([]rune(rest)[0]) || strings.HasPrefix(rest, "ê")) {
+		initial, rest = "g", word[1:]
+	}
 	coda := ""
 	for _, p := range validCodas {
 		if p != "" && strings.HasSuffix(rest, p) {
