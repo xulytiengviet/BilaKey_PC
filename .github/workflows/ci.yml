@@ -37,6 +37,17 @@ jobs:
           go vet ./...
           GOOS=windows GOARCH=amd64 go vet -unsafeptr=false ./...
           go test ./internal/core -run '^$' -fuzz FuzzDecodeCVNSSDoesNotPanic -fuzztime 5s
+  harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+      - name: Start and reopen Harness Open Source with Docker
+        env:
+          BILAKEY_HARNESS_SMOKE: '1'
+        run: go test -v ./internal/harness -run '^TestDockerService$' -timeout 6m
   package:
     needs: audit
     runs-on: ubuntu-latest

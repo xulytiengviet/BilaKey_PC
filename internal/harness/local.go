@@ -6,12 +6,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"os/exec"
 	"strings"
+	"time"
 )
 
 const LocalURL = "http://127.0.0.1:3000"
+
+// Pinned multi-architecture manifest of the upstream Harness Open Source image.
+const image = "harness/harness@sha256:c1bd76817ad7d2e7d78827653a54c55d4aec87c2777a586ebbad1ed01fc9e83f"
 const container = "bilakey-harness"
 const label = "io.bilakey.service=harness"
 
@@ -64,6 +69,32 @@ func start(ctx context.Context, run runner) error {
 		_, err = run(ctx, "start", container)
 		return err
 	}
-	_, err = run(ctx, "run", "-d", "--name", container, "--label", label, "-p", "127.0.0.1:3000:3000", "--mount", "type=volume,src=bilakey-harness-data,dst=/data", "harness/harness")
+	_, err = run(ctx, "run", "-d", "--name", container, "--label", label, "-p", "127.0.0.1:3000:3000", "--mount", "type=volume,src=bilakey-harness-data,dst=/data", image)
 	return err
+}
+
+// WaitReady waits for the HTTP service, which initializes after Docker starts
+// the container. The desktop opens a browser only once this check succeeds.
+func WaitReady(ctx context.Context) error {
+	client := &http.Client{Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	ticker := time.NewTicker(500 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, LocalURL, nil)
+		if err != nil {
+			return err
+		}
+		resp, err := client.Do(req)
+		if err == nil {
+			resp.Body.Close()
+			if resp.StatusCode >= 200 && resp.StatusCode < 400 {
+				return nil
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("Chưa kết nối được Harness tại %s: %w", LocalURL, ctx.Err())
+		case <-ticker.C:
+		}
+	}
 }

@@ -27,7 +27,7 @@ func TestDockerLifecycle(t *testing.T) {
 		if (err == nil) != tc.ok || last[0] != tc.command {
 			t.Fatal(calls, err)
 		}
-		if last[0] == "run" && !reflect.DeepEqual(last[len(last)-5:], []string{"-p", "127.0.0.1:3000:3000", "--mount", "type=volume,src=bilakey-harness-data,dst=/data", "harness/harness"}) {
+		if last[0] == "run" && !reflect.DeepEqual(last[len(last)-5:], []string{"-p", "127.0.0.1:3000:3000", "--mount", "type=volume,src=bilakey-harness-data,dst=/data", image}) {
 			t.Fatal(last)
 		}
 	}

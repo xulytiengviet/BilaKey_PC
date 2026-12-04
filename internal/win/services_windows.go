@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"strings"
 	"time"
 
@@ -75,32 +74,14 @@ func (a *App) startHarness(open bool) {
 		if err := harness.Start(ctx); err != nil {
 			return "", "", err
 		}
-		// Docker can report started before the web application accepts requests.
-		client := &http.Client{Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-		ticker := time.NewTicker(500 * time.Millisecond)
-		defer ticker.Stop()
-		for {
-			req, err := http.NewRequestWithContext(ctx, http.MethodGet, harness.LocalURL, nil)
-			if err != nil {
-				return "", "", err
-			}
-			resp, err := client.Do(req)
-			if err == nil {
-				resp.Body.Close()
-				if resp.StatusCode >= 200 && resp.StatusCode < 400 {
-					address := ""
-					if open {
-						address = harness.LocalURL
-					}
-					return address, "Harness đã sẵn sàng tại " + harness.LocalURL, nil
-				}
-			}
-			select {
-			case <-ctx.Done():
-				return "", "", errors.New("Chưa kết nối được Harness cục bộ. Kiểm tra Docker Desktop và cổng 3000.")
-			case <-ticker.C:
-			}
+		if err := harness.WaitReady(ctx); err != nil {
+			return "", "", err
 		}
+		address := ""
+		if open {
+			address = harness.LocalURL
+		}
+		return address, "Harness đã sẵn sàng tại " + harness.LocalURL, nil
 	})
 	setTimer.Call(a.mainHwnd, harnessTimer, 250, 0)
 	if a.serviceHwnd != 0 {
