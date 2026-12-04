@@ -33,7 +33,7 @@ Trong Trợ lý, có thể dán văn bản và chọn chiều **VNI/Telex/CVNSS4
 
 ## Harness Open Source
 
-Mục **Cấu hình → Chạy Harness cục bộ** khởi động nền tảng `harness/harness` thật qua Docker Desktop ở chế độ Linux containers. Lần đầu Docker tải image, tạo container `bilakey-harness` và volume `bilakey-harness-data`. Giao diện web mở ở `http://127.0.0.1:3000` khi dịch vụ sẵn sàng. Có thể đánh dấu **Khởi động Harness cục bộ cùng BilaKey**. Máy đã có máy chủ Harness dùng trường **Địa chỉ máy chủ Harness → Mở địa chỉ**. Đăng nhập và cấu hình kho, pipeline hoặc runner trong Harness. [Mã nguồn và cách vận hành Harness](https://github.com/harness/harness)
+Mục **Cấu hình → Chạy Harness cục bộ** khởi động nền tảng `harness/harness` thật qua Docker Desktop ở chế độ Linux containers. Lần đầu Docker tải image, tạo container `bilakey-harness` và volume `bilakey-harness-data`. Giao diện web mở ở `http://127.0.0.1:3000` khi dịch vụ sẵn sàng. Có thể đánh dấu **Khởi động Harness cục bộ cùng BilaKey**. Máy đã có máy chủ Harness dùng trường **Địa chỉ máy chủ Harness → Mở địa chỉ**. Đăng nhập và cấu hình kho, pipeline hoặc runner trong Harness. Dừng dịch vụ bằng `docker stop bilakey-harness` khi hết phiên làm việc. [Mã nguồn và cách vận hành Harness](https://github.com/harness/harness)
 
 ## Dành cho nhà phát triển
 

@@ -159,18 +159,19 @@ func (a *App) Run() error {
 	}
 	id, _, _ := user32.NewProc("RegisterWindowMessageW").Call(uintptr(unsafe.Pointer(utf16Ptr("TaskbarCreated"))))
 	a.taskbarCreated = uint32(id)
+	var startupStatus string
 	if err := a.installTrayIcon(); err != nil {
-		messageBox(a.mainHwnd, "BilaKey PC", "Không thể tạo biểu tượng khay hệ thống: "+err.Error(), MB_OK|MB_ICONWARNING)
+		startupStatus = "Khay hệ thống chưa sẵn sàng. Có thể dùng cửa sổ chính."
 	}
 	defer a.removeTrayIcon()
 
 	if err := a.installKeyboardHook(); err != nil {
-		messageBox(a.mainHwnd, "BilaKey PC", "Không thể cài keyboard hook toàn cục: "+err.Error(), MB_OK|MB_ICONWARNING)
+		startupStatus = "Bộ gõ toàn cục chưa sẵn sàng: " + err.Error()
 	}
 	defer a.uninstallKeyboardHook()
 
 	cfg := a.runtimeConfig()
-	if cfg.ShowDialogAtStartup {
+	if cfg.ShowDialogAtStartup || startupStatus != "" {
 		procShowWindow.Call(a.mainHwnd, SW_SHOW)
 	} else {
 		procShowWindow.Call(a.mainHwnd, SW_HIDE)
@@ -178,6 +179,9 @@ func (a *App) Run() error {
 	procUpdateWindow.Call(a.mainHwnd)
 	a.refreshMainStatus()
 
+	if startupStatus != "" {
+		a.feedback(startupStatus)
+	}
 	if cfg.StartHarness {
 		a.startHarness(false)
 	}

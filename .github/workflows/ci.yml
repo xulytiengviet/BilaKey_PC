@@ -78,5 +78,21 @@ jobs:
           $installed = Get-FileHash "$dir\BilaKey.exe"
           $portable = Get-FileHash "dist/BilaKey-PC-$v-x64.exe"
           if ($installed.Hash -ne $portable.Hash) { throw "Wrong native binary" }
+          $app = Start-Process "$dir\BilaKey.exe" -PassThru
+          try {
+            $limit = (Get-Date).AddSeconds(20)
+            do {
+              Start-Sleep -Milliseconds 200
+              $app.Refresh()
+            } while (!$app.HasExited -and !$app.MainWindowHandle -and (Get-Date) -lt $limit)
+            if ($app.HasExited -or !$app.MainWindowHandle) { throw "Installed application did not open" }
+            $busy = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+            if ($busy.ExitCode -ne 2) { throw "Setup did not detect the active keyboard" }
+            Add-Type -Namespace BilaKeyTest -Name Window -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);'
+            if (![BilaKeyTest.Window]::PostMessage($app.MainWindowHandle, 0x111, [IntPtr]102, [IntPtr]0)) { throw "Could not close the installed application" }
+            if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw "Application did not exit normally" }
+          } finally {
+            if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }
+          }
           $p = Start-Process "$dir\Uninstall.exe" -ArgumentList "/S _?=$dir" -Wait -PassThru
           if ($p.ExitCode -ne 0 -or (Test-Path "$dir\BilaKey.exe")) { throw "Uninstall failed" }

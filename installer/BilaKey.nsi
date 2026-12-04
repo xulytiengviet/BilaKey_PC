@@ -27,6 +27,23 @@ VIAddVersionKey "LegalCopyright" "Long Ngo"
 !insertmacro MUI_LANGUAGE "Vietnamese"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\BilaKeyPC"
 
+!macro CheckRunning prefix
+Function ${prefix}.onInit
+  retry:
+  System::Call 'kernel32::OpenMutexW(i 0x100000, i 0, w "Local\BilaKeyPC.LongNgo.1") p .r0'
+  StrCmp $0 0 ready
+  System::Call 'kernel32::CloseHandle(p r0)'
+  IfSilent busy
+  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Hãy chọn Thoát từ biểu tượng B cạnh đồng hồ, rồi bấm Thử lại." IDRETRY retry
+  busy:
+  SetErrorLevel 2
+  Abort
+  ready:
+FunctionEnd
+!macroend
+!insertmacro CheckRunning ""
+!insertmacro CheckRunning "un"
+
 Section
   SetShellVarContext current
   SetOutPath "$INSTDIR"

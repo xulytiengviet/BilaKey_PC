@@ -21,7 +21,7 @@ GOOS=windows GOARCH=amd64 go vet -unsafeptr=false ./...
 go test ./internal/core -run '^$' -fuzz FuzzDecodeCVNSSDoesNotPanic -fuzztime 5s
 ```
 
-Job Windows chạy kiểm thử cửa sổ Win32, DPAPI, cài và gỡ im lặng, đối chiếu SHA-256 tệp đã cài với bản x64. Kiểm thử DeepSeek dùng máy chủ HTTP mô phỏng cho luồng trả lời, lỗi và hủy. Kiểm thử quản lý container dùng bộ thực thi Docker mô phỏng. Để nghiệm thu trên máy sử dụng, gõ thử trong Word hoặc trình duyệt, gửi một lượt bằng khóa cá nhân, mở thư nháp bằng ứng dụng email và nhập một lịch học vào lịch của người dùng. Kiểm thử toàn cục cần thực hiện trên từng ứng dụng đích.
+Job Windows chạy kiểm thử cửa sổ Win32, DPAPI, cài và gỡ im lặng, đối chiếu SHA-256 tệp đã cài với bản x64. Job cũng mở ứng dụng đã cài, kiểm tra xử lý khi cập nhật trong lúc đang gõ, rồi thoát bằng lệnh của cửa sổ chính. Kiểm thử DeepSeek dùng máy chủ HTTP mô phỏng cho luồng trả lời, lỗi và hủy. Kiểm thử quản lý container dùng bộ thực thi Docker mô phỏng. Để nghiệm thu trên máy sử dụng, gõ thử trong Word hoặc trình duyệt, gửi một lượt bằng khóa cá nhân, mở thư nháp bằng ứng dụng email và nhập một lịch học vào lịch của người dùng. Kiểm thử toàn cục cần thực hiện trên từng ứng dụng đích.
 
 ## Dữ liệu
 

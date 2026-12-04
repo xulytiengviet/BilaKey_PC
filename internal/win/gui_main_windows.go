@@ -274,7 +274,7 @@ func mainWndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 		}
 
 	case WM_CLOSE:
-		if a.exiting {
+		if a.exiting || !a.trayAdded {
 			procDestroyWindow.Call(hwnd)
 		} else {
 			procShowWindow.Call(hwnd, SW_HIDE)
