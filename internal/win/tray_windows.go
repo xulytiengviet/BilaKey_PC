@@ -16,11 +16,16 @@ const (
 	hotkeyActionMessage = WM_APP + 3
 	trayIconID          = 1
 
-	trayCmdToggle   = 9001
-	trayCmdShow     = 9002
-	trayCmdCVNSS    = 9003
-	trayCmdVNITelex = 9004
-	trayCmdExit     = 9005
+	trayCmdToggle    = 9001
+	trayCmdShow      = 9002
+	trayCmdCVNSS     = 9003
+	trayCmdVNITelex  = 9004
+	trayCmdExit      = 9005
+	trayCmdAuto      = 9006
+	trayCmdPlain     = 9007
+	trayCmdAssistant = 9008
+	trayCmdOffice    = 9009
+	trayCmdServices  = 9010
 )
 
 func (a *App) initIcons() {
@@ -176,6 +181,12 @@ func (a *App) showTrayMenu() {
 	appendMenuChecked(menu, trayCmdCVNSS, "CVNSS4.0 · Lõi", cfg.InputMethod == "CVNSS4.0")
 	appendMenuChecked(menu, trayCmdVNITelex, "VNI/Telex · tự nhận dạng", cfg.InputMethod == "VNI/Telex")
 	procAppendMenuW.Call(menu, MF_SEPARATOR, 0, 0)
+	appendMenuChecked(menu, trayCmdAuto, "Tự động · VNI, Telex, CVNSS4.0", cfg.InputMethod == "Tự động")
+	appendMenuChecked(menu, trayCmdPlain, "Không dấu · phục hồi theo ngữ cảnh", cfg.InputMethod == "Không dấu")
+	procAppendMenuW.Call(menu, MF_SEPARATOR, 0, 0)
+	appendMenuText(menu, MF_STRING, trayCmdAssistant, "Trợ lý · Chat, dịch và rà soát")
+	appendMenuText(menu, MF_STRING, trayCmdOffice, "Văn phòng · Email và lịch")
+	appendMenuText(menu, MF_STRING, trayCmdServices, "Cấu hình DeepSeek và Harness")
 	appendMenuText(menu, MF_STRING, trayCmdExit, "Thoát")
 
 	var p point
@@ -195,6 +206,16 @@ func (a *App) showTrayMenu() {
 	case trayCmdVNITelex:
 		a.updateConfig(func(c *settings.Config) { c.InputMethod = "VNI/Telex" })
 		a.syncMethodCombo()
+	case trayCmdAuto:
+		a.selectInputMethod("Tự động")
+	case trayCmdPlain:
+		a.selectInputMethod("Không dấu")
+	case trayCmdAssistant:
+		a.showAssistant()
+	case trayCmdOffice:
+		a.showOffice()
+	case trayCmdServices:
+		a.showServices()
 	case trayCmdExit:
 		a.exitApp()
 	}

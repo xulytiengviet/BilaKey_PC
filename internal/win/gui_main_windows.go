@@ -37,6 +37,9 @@ const (
 	idInfoTitle    = 116
 	idInfoBody     = 117
 	idInfoMeta     = 118
+	idTabAuto      = 120
+	idTabPlain     = 121
+	idAssistant    = 122
 	idHeader       = 119 // shared title style for options and macro windows
 
 	idOptFreeTone         = 201
@@ -84,7 +87,15 @@ func (a *App) registerClasses() error {
 	if err := registerClass(classOptions, optionsWndProcPtr); err != nil {
 		return err
 	}
-	return registerClass(classMacro, macroWndProcPtr)
+	if err := registerClass(classMacro, macroWndProcPtr); err != nil {
+		return err
+	}
+	for name, callback := range map[string]uintptr{classAssistant: assistantProcPtr, classServices: servicesProcPtr, classOffice: officeProcPtr} {
+		if err := registerClass(name, callback); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func createWindow(class, title string, style uint32, x, y, w, h int32, parent uintptr, id int) uintptr {
@@ -140,6 +151,11 @@ func mainWndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 		return r
 	}
 
+	if a.taskbarCreated != 0 && msg == a.taskbarCreated {
+		a.trayAdded = false
+		_ = a.installTrayIcon()
+		return 0
+	}
 	if msg == trayCallbackMessage {
 		a.handleTrayMessage(lParam)
 		return 0
@@ -154,22 +170,30 @@ func mainWndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 	}
 
 	switch msg {
+	case wmTimer:
+		if wParam == harnessTimer {
+			a.finishHarness()
+			return 0
+		}
 	case WM_CREATE:
 		createControl(hwnd, "STATIC", "B", WS_BORDER, 32, 22, 84, 84, idLogo)
 		createControl(hwnd, "STATIC", "BilaKey PC", 0, 140, 18, 430, 44, idHeroTitle)
 		createControl(hwnd, "STATIC", "CVNSS4.0 Core, Unicode, riêng tư, kiểm toán được", 0, 140, 64, 720, 28, idHeroSubtitle)
 		createControl(hwnd, "STATIC", "Kiểu gõ dấu chữ tiếng Việt", 0, 140, 94, 420, 26, idHeroTagline)
 
-		createControl(hwnd, "STATIC", "HAI KIỂU GÕ · CHỌN MỘT LẦN, DÙNG ỔN ĐỊNH", 0, 28, 128, 620, 22, idModeHint)
-		a.controls[idTabCVNSS] = createDOSButton(hwnd, "CVNSS4.0  •  LÕI", 28, 154, 450, 84, idTabCVNSS)
-		a.controls[idTabVNITelex] = createDOSButton(hwnd, "VNI / TELEX  •  TỰ ĐỘNG", 492, 154, 450, 84, idTabVNITelex)
+		createControl(hwnd, "STATIC", "KIỂU GÕ", 0, 28, 128, 620, 22, idModeHint)
+		a.controls[idTabCVNSS] = createDOSButton(hwnd, "CVNSS4.0", 28, 154, 210, 74, idTabCVNSS)
+		a.controls[idTabVNITelex] = createDOSButton(hwnd, "VNI / TELEX", 249, 154, 215, 74, idTabVNITelex)
+
+		a.controls[idTabAuto] = createDOSButton(hwnd, "TỰ ĐỘNG", 475, 154, 215, 74, idTabAuto)
+		a.controls[idTabPlain] = createDOSButton(hwnd, "KHÔNG DẤU", 701, 154, 241, 74, idTabPlain)
 
 		a.controls[idStatus] = createControl(hwnd, "STATIC", "", WS_BORDER, 28, 250, 914, 42, idStatus)
 		a.controls[idCapsStatus] = createControl(hwnd, "STATIC", "", WS_BORDER, 28, 302, 914, 38, idCapsStatus)
 
 		createControl(hwnd, "STATIC", "THÔNG TIN", WS_BORDER, 28, 352, 914, 34, idInfoTitle)
 		createControl(hwnd, "STATIC",
-			"• VNI + Telex hợp nhất: gõ theo VNI hoặc Telex; BilaKey tự nhận dạng và xuất chữ tiếng Việt Unicode.\r\n\r\n• CVNSS4.0: kiểu gõ chuyên dụng lấy CVNSS4.0 làm lõi trung tâm.",
+			"Tự động nhận VNI, Telex và CVNSS4.0 trong cùng câu.\r\n\r\nChọn Không dấu để phục hồi dấu sau mỗi từ. Trợ lý cho phép rà soát cả đoạn, dịch và soạn lịch.",
 			WS_BORDER, 28, 386, 574, 108, idInfoBody)
 		createControl(hwnd, "STATIC",
 			"• Tác giả: Long Ngo phát triển\r\n\r\n• Dự án CVNSS4.0\r\n\r\n• Giấy phép: MIT",
@@ -177,7 +201,7 @@ func mainWndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 
 		a.controls[idToggle] = createDOSButton(hwnd, "BẬT/TẮT", 28, 514, 160, 50, idToggle)
 		createDOSButton(hwnd, "MỞ RỘNG", 206, 514, 174, 50, idExpand)
-		createDOSButton(hwnd, "THÔNG TIN", 398, 514, 174, 50, idAbout)
+		createDOSButton(hwnd, "TRỢ LÝ", 398, 514, 174, 50, idAssistant)
 		createDOSButton(hwnd, "HƯỚNG DẪN", 590, 514, 174, 50, idHelp)
 		createDOSButton(hwnd, "THOÁT", 782, 514, 160, 50, idExit)
 
@@ -197,6 +221,12 @@ func mainWndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 		notify := hiword(wParam)
 		if notify == BN_CLICKED {
 			switch id {
+			case idAssistant:
+				a.showAssistant()
+			case idTabAuto:
+				a.selectInputMethod(core.MethodAuto)
+			case idTabPlain:
+				a.selectInputMethod(core.MethodPlain)
 			case idTabCVNSS:
 				a.selectInputMethod(core.MethodCVNSS)
 			case idTabVNITelex:
@@ -268,15 +298,17 @@ func (a *App) selectInputMethod(method string) {
 }
 
 func (a *App) cycleInputMethod() {
-	method := core.MethodCVNSS
-	if a.runtimeConfig().InputMethod == core.MethodCVNSS {
-		method = core.MethodVNITelex
+	methods := []string{core.MethodCVNSS, core.MethodVNITelex, core.MethodAuto, core.MethodPlain}
+	for i, m := range methods {
+		if m == a.runtimeConfig().InputMethod {
+			a.selectInputMethod(methods[(i+1)%len(methods)])
+			return
+		}
 	}
-	a.selectInputMethod(method)
 }
 
 func (a *App) syncMethodCombo() {
-	for _, id := range []int{idTabCVNSS, idTabVNITelex, idToggle} {
+	for _, id := range []int{idTabCVNSS, idTabVNITelex, idTabAuto, idTabPlain, idToggle} {
 		if hwnd := a.controls[id]; hwnd != 0 {
 			procInvalidateRect.Call(hwnd, 0, 1)
 			procUpdateWindow.Call(hwnd)
@@ -292,6 +324,12 @@ func (a *App) applyHotkeyAction(action hotkey.Action) {
 		a.selectInputMethod(core.MethodCVNSS)
 	case hotkey.SelectVNITelex:
 		a.selectInputMethod(core.MethodVNITelex)
+	case hotkey.SelectAuto:
+		a.selectInputMethod(core.MethodAuto)
+	case hotkey.SelectPlain:
+		a.selectInputMethod(core.MethodPlain)
+	case hotkey.OpenAssistant:
+		a.showAssistant()
 	case hotkey.CycleCandidate:
 		a.cycleCVNSSCandidate()
 	}

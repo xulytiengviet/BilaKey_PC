@@ -1,30 +1,28 @@
-# Build BilaKey PC 2.5.5
+# Build BilaKey PC 2.6.0
 
-## Build đầy đủ có audit
+Dùng Go 1.23 trở lên để chạy bộ kiểm thử và cross-build. Bộ cài chung cho Windows còn cần NSIS 3.08 trở lên trên Linux, với bộ ngôn ngữ tiếng Việt.
 
-```bash
-GO_BIN=go scripts/build_release.sh
+```sh
+go test ./...
+go vet ./...
+scripts/package_windows.sh
+(cd dist && sha256sum -c SHA256SUMS-2.6.0.txt)
 ```
 
-Toolchain tối thiểu: Go 1.23+, Node.js 22+, Python 3.12+, g++ 13+ và xz. Bản RC này đã được xác minh với Go 1.23.2, Node.js 22.16, Python 3.13.5, g++ 14.2 và xz 5.8.1.
+Thư mục `dist` chứa **BilaKey-PC-2.6.0-Setup.exe**, ba bản portable x64, x86 và ARM64 cùng danh sách SHA-256. Đường dẫn cài mặc định là `%LOCALAPPDATA%\Programs\BilaKeyPC`. Cấu hình nằm trong `%APPDATA%\BilaKeyPC`. Khi cập nhật, thoát BilaKey qua khay hệ thống trước khi chạy bộ cài. Gỡ cài đặt giữ cấu hình người dùng và dữ liệu Harness. Có thể xóa khóa đã lưu trong cửa sổ Cấu hình dịch vụ.
 
-## Build nhanh x64
+## Kiểm thử
 
-```bash
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 \
-go build -buildvcs=false -trimpath \
-  -ldflags='-s -w -H windowsgui -buildid=' \
-  -o dist/BilaKey-PC-2.5.5-CVNSS-Core-x64.exe ./cmd/bilakey
+`scripts/build_release.sh` chạy thêm oracle JavaScript, tái sinh bảng tra Go, kiểm toán bằng Python/C++, kiểm thử race, benchmark và tạo bộ cài. Cần Node.js, Python 3 và g++. [Quy trình CI](.github/workflows/ci.yml)
+
+```sh
+go test -race ./...
+GOOS=windows GOARCH=amd64 go vet -unsafeptr=false ./...
+go test ./internal/core -run '^$' -fuzz FuzzDecodeCVNSSDoesNotPanic -fuzztime 5s
 ```
 
-Không dùng `-gcflags=all=-B`: cờ đó loại bỏ bounds-check và không phù hợp với bản phát hành ưu tiên an toàn.
+Job Windows chạy kiểm thử cửa sổ Win32, DPAPI, cài và gỡ im lặng, đối chiếu SHA-256 tệp đã cài với bản x64. Kiểm thử DeepSeek dùng máy chủ HTTP mô phỏng cho luồng trả lời, lỗi và hủy. Kiểm thử quản lý container dùng bộ thực thi Docker mô phỏng. Để nghiệm thu trên máy sử dụng, gõ thử trong Word hoặc trình duyệt, gửi một lượt bằng khóa cá nhân, mở thư nháp bằng ứng dụng email và nhập một lịch học vào lịch của người dùng. Kiểm thử toàn cục cần thực hiện trên từng ứng dụng đích.
 
-## Cấu trúc gate
+## Dữ liệu
 
-1. Oracle JS self-test.
-2. Sinh lại Go table và `cmp` với source đã commit.
-3. Python candidate/policy audit.
-4. C++ checker độc lập.
-5. Go fmt/test/race/vet/benchmark.
-6. Cross-build x86/x64/ARM64.
-7. XZ và SHA-256.
+Mô hình khôi phục dấu tích hợp có SHA-256 `c00688e86f93c9db54db55e209c51f5318543f0692d4e46b73ec9a0e5898eecc`. Bài test kiểm tra đúng nội dung mô hình và các câu đổi nghĩa theo ngữ cảnh. [Nguồn và giấy phép](THIRD_PARTY_NOTICES.md)

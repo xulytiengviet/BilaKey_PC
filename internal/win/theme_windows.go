@@ -155,7 +155,7 @@ func (a *App) themeControlColor(msg uint32, hdc, child uintptr) uintptr {
 }
 
 func (a *App) isMethodTab(id uint32) bool {
-	return id == idTabCVNSS || id == idTabVNITelex
+	return id == idTabCVNSS || id == idTabVNITelex || id == idTabAuto || id == idTabPlain
 }
 
 func (a *App) methodTabActive(id uint32) bool {
@@ -163,6 +163,10 @@ func (a *App) methodTabActive(id uint32) bool {
 	switch id {
 	case idTabCVNSS:
 		return method == "CVNSS4.0"
+	case idTabAuto:
+		return method == "Tự động"
+	case idTabPlain:
+		return method == "Không dấu"
 	case idTabVNITelex:
 		return method == "VNI/Telex"
 	}

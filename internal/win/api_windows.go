@@ -314,7 +314,6 @@ type keybdInput struct {
 
 type input struct {
 	Type uint32
-	Pad  uint32
 	Ki   keybdInput
 	Tail [8]byte
 }

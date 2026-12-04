@@ -3,18 +3,24 @@ package settings
 import (
 	"encoding/json"
 	"errors"
+	"github.com/xulytiengviet/BilaKey_PC/internal/core"
+	"github.com/xulytiengviet/BilaKey_PC/internal/deepseek"
+	"github.com/xulytiengviet/BilaKey_PC/internal/harness"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 )
 
 const (
 	AppName    = "BilaKey PC"
-	AppVersion = "2.5.5"
+	AppVersion = "2.6.0"
 )
 
 type Config struct {
+	DeepSeekModel             string `json:"deepseek_model"`
+	ProtectedKey              string `json:"deepseek_key_dpapi,omitempty"`
+	HarnessURL                string `json:"harness_url"`
+	StartHarness              bool   `json:"start_harness"`
 	Enabled                   bool   `json:"enabled"`
 	InputMethod               string `json:"input_method"`
 	Encoding                  string `json:"encoding"`
@@ -39,6 +45,8 @@ type Config struct {
 
 func Default() Config {
 	return Config{
+		DeepSeekModel:         deepseek.DefaultModel,
+		HarnessURL:            harness.LocalURL,
 		Enabled:               true,
 		InputMethod:           "CVNSS4.0",
 		Encoding:              "Unicode",
@@ -114,13 +122,7 @@ func Open() (*Store, error) {
 }
 
 func normalizeInputMethod(method string) string {
-	key := strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(method), " ", ""))
-	switch key {
-	case "VNI/TELEX", "TELEX/VNI", "VNI", "TELEX", "VNITELEX", "TELEXVNI":
-		return "VNI/Telex"
-	default:
-		return "CVNSS4.0"
-	}
+	return core.NormalizeMethod(method)
 }
 
 func (s *Store) Get() Config {
@@ -132,24 +134,24 @@ func (s *Store) Get() Config {
 func (s *Store) Update(fn func(*Config)) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	fn(&s.cfg)
-	return s.saveLocked()
+	next := s.cfg
+	fn(&next)
+	return s.saveLocked(next)
 }
 
 func (s *Store) Replace(cfg Config) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.cfg = cfg
-	return s.saveLocked()
+	return s.saveLocked(cfg)
 }
 
 func (s *Store) Path() string { return s.path }
 
-func (s *Store) saveLocked() error {
+func (s *Store) saveLocked(next Config) error {
 	if err := os.MkdirAll(filepath.Dir(s.path), 0o755); err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(s.cfg, "", "  ")
+	data, err := json.MarshalIndent(next, "", "  ")
 	if err != nil {
 		return err
 	}
@@ -157,5 +159,10 @@ func (s *Store) saveLocked() error {
 	if err := os.WriteFile(tmp, data, 0o600); err != nil {
 		return err
 	}
-	return os.Rename(tmp, s.path)
+	defer os.Remove(tmp)
+	if err := os.Rename(tmp, s.path); err != nil {
+		return err
+	}
+	s.cfg = next
+	return nil
 }

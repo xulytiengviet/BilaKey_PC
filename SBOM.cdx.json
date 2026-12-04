@@ -1,25 +1,50 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:cf38a1b2-4119-4a2d-b991-bilakey200000",
+  "serialNumber": "urn:uuid:9794bcfd-093c-468d-9bd5-41b388615703",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-07-30T00:00:00Z",
+    "timestamp": "2026-12-04T00:00:00Z",
     "component": {
       "type": "application",
-      "bom-ref": "pkg:generic/bilakey-pc@2.5.5",
+      "bom-ref": "pkg:generic/bilakey-pc@2.6.0",
       "name": "BilaKey PC",
-      "version": "2.5.5",
-      "description": "Windows Unicode input method with CVNSS4.0 as the primary core and Telex/VNI compatibility adapters",
-      "licenses": [{"license": {"id": "MIT"}}],
-      "authors": [{"name": "Long Ngo"}]
+      "version": "2.6.0",
+      "description": "Bộ gõ Unicode, phục hồi dấu cục bộ và trợ lý Windows",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "authors": [
+        {
+          "name": "Long Ngo"
+        }
+      ]
     },
     "properties": [
-      {"name": "bilakey:primary-core", "value": "CVNSS4.0"},
-      {"name": "bilakey:ruleset", "value": "5.1.0-bilakey-core"},
-      {"name": "bilakey:network-runtime", "value": "none at application layer"},
-      {"name": "bilakey:telemetry", "value": "none"},
-      {"name": "bilakey:community", "value": "https://www.facebook.com/groups/251479779599477"}
+      {
+        "name": "bilakey:primary-core",
+        "value": "CVNSS4.0"
+      },
+      {
+        "name": "bilakey:ruleset",
+        "value": "5.1.0-bilakey-core"
+      },
+      {
+        "name": "bilakey:network-runtime",
+        "value": "Explicit DeepSeek requests; optional Harness service"
+      },
+      {
+        "name": "bilakey:telemetry",
+        "value": "none"
+      },
+      {
+        "name": "bilakey:community",
+        "value": "https://www.facebook.com/groups/251479779599477"
+      }
     ]
   },
   "components": [
@@ -28,7 +53,13 @@
       "bom-ref": "pkg:golang/std@1.23",
       "name": "Go standard library/runtime",
       "version": "1.23+",
-      "licenses": [{"license": {"id": "BSD-3-Clause"}}]
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ]
     },
     {
       "type": "data",
@@ -36,27 +67,97 @@
       "name": "CVNSS4.0 audit-safe rule graph and onset-aware resolver policy",
       "version": "5.1.0-bilakey-core",
       "properties": [
-        {"name": "bilakey:base-rows", "value": "758"},
-        {"name": "bilakey:patch-entries", "value": "336"},
-        {"name": "bilakey:codes", "value": "810"},
-        {"name": "bilakey:ambiguity-groups", "value": "56"},
-        {"name": "bilakey:critical-collisions", "value": "5"}
+        {
+          "name": "bilakey:base-rows",
+          "value": "758"
+        },
+        {
+          "name": "bilakey:patch-entries",
+          "value": "336"
+        },
+        {
+          "name": "bilakey:codes",
+          "value": "810"
+        },
+        {
+          "name": "bilakey:ambiguity-groups",
+          "value": "56"
+        },
+        {
+          "name": "bilakey:critical-collisions",
+          "value": "5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:golang/golang.org/x/text@v0.28.0",
+      "name": "golang.org/x/text",
+      "version": "v0.28.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:golang/golang.org/x/sys@v0.35.0",
+      "name": "golang.org/x/sys",
+      "version": "v0.35.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "urn:bilakey:underthesea:bigram-v1",
+      "name": "Chữ không dấu Studio / Underthesea bigram model",
+      "version": "ef5726a88f09a335037d7617de598fb440f856e0",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c00688e86f93c9db54db55e209c51f5318543f0692d4e46b73ec9a0e5898eecc"
+        }
       ]
     }
   ],
   "dependencies": [
     {
-      "ref": "pkg:generic/bilakey-pc@2.5.5",
+      "ref": "pkg:generic/bilakey-pc@2.6.0",
       "dependsOn": [
         "pkg:golang/std@1.23",
-        "urn:bilakey:cvnss4.0:5.1.0-bilakey-core"
+        "urn:bilakey:cvnss4.0:5.1.0-bilakey-core",
+        "pkg:golang/golang.org/x/text@v0.28.0",
+        "pkg:golang/golang.org/x/sys@v0.35.0",
+        "urn:bilakey:underthesea:bigram-v1"
       ]
     }
   ],
   "annotations": [
     {
-      "subjects": ["pkg:generic/bilakey-pc@2.5.5"],
-      "annotator": {"component": {"type": "application", "name": "BilaKey release audit"}},
+      "subjects": [
+        "pkg:generic/bilakey-pc@2.6.0"
+      ],
+      "annotator": {
+        "component": {
+          "type": "application",
+          "name": "BilaKey release audit"
+        }
+      },
       "timestamp": "2026-07-30T00:00:00Z",
       "text": "Bamboo Core informed the Telex/VNI adapters but is not linked as a runtime component. CVNSS4.0 is the primary core. See THIRD_PARTY_NOTICES.md."
     }

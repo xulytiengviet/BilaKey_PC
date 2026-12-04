@@ -1,115 +1,49 @@
-<div align="center">
-  <img src="assets/brand/bilakey-logo.svg" alt="Logo BilaKey — chữ B trắng trên nền xanh" width="168" />
+<p align="center"><img src="assets/brand/bilakey-logo.svg" alt="BilaKey" width="100"></p>
 
-# 🌊 BilaKey PC 2.5.5
+# BilaKey PC 2.6.0
 
-### Bộ gõ Windows với **CVNSS4.0 Core** và **VNI/Telex hợp nhất**
+Bộ gõ Unicode tiếng Việt cho Windows, với trợ lý DeepSeek và tiện ích văn phòng mở từ biểu tượng **B** cạnh đồng hồ. Bộ gõ và mô hình khôi phục dấu chạy trực tiếp trên máy.
 
-<a href="https://github.com/xulytiengviet/BilaKey_PC/releases/download/2.5.5/BilaKey-PC-2.5.5-CVNSS-Core-x64.exe">
-  <img src="https://img.shields.io/badge/T%E1%BA%A2I_NGAY-Windows_x64-0756d8?style=for-the-badge&logo=windows&logoColor=white" alt="Tải BilaKey PC 2.5.5 Windows x64" />
-</a>
+## Cài trên Windows
 
-**Tải `.exe`, mở và dùng ngay — portable, không cần cài đặt.**
+Trong lần chạy CI của phiên bản 2.6.0, tải gói **BilaKey-PC-Windows**, giải nén rồi chạy **BilaKey-PC-2.6.0-Setup.exe**. Bộ cài chọn x64, x86 hoặc ARM64 theo máy, tạo lối tắt ở Start và đăng ký gỡ cài đặt cho người dùng hiện tại. Có thể chạy trực tiếp tệp portable tương ứng. Chọn **Mở rộng → Khởi động cùng Windows** để chạy sau khi đăng nhập. Dấu **×** ở cửa sổ chính thu bộ gõ về khay hệ thống. [Các bản build Windows](https://github.com/xulytiengviet/BilaKey_PC/actions/workflows/ci.yml) · [Bản phát hành trước 2.5.5](https://github.com/xulytiengviet/BilaKey_PC/releases/tag/2.5.5)
 
-[![ARM64](https://img.shields.io/badge/T%E1%BA%A3i-ARM64%20%7C%20Snapdragon-173ea5?style=flat-square&logo=windows)](https://github.com/xulytiengviet/BilaKey_PC/releases/download/2.5.5/BilaKey-PC-2.5.5-CVNSS-Core-arm64.exe)
-[![x86](https://img.shields.io/badge/T%E1%BA%A3i-Windows%2032--bit-3158a8?style=flat-square&logo=windows)](https://github.com/xulytiengviet/BilaKey_PC/releases/download/2.5.5/BilaKey-PC-2.5.5-CVNSS-Core-x86.exe)
-[![ZIP](https://img.shields.io/badge/T%E1%BA%A3i-G%C3%B3i%20Windows%20%C4%91%E1%BA%A7y%20%C4%91%E1%BB%A7-5427c7?style=flat-square&logo=github)](https://github.com/xulytiengviet/BilaKey_PC/releases/download/2.5.5/BilaKey-PC-2.5.5-Windows.zip)
-[![SHA](https://img.shields.io/badge/Ki%E1%BB%83m_tra-SHA--256-6b7280?style=flat-square&logo=github)](https://github.com/xulytiengviet/BilaKey_PC/releases/download/2.5.5/SHA256SUMS-2.5.5.txt)
-[![Release](https://img.shields.io/badge/Xem-Release%202.5.5-00a86b?style=flat-square&logo=github)](https://github.com/xulytiengviet/BilaKey_PC/releases/tag/2.5.5)
+## Gõ và chuyển đổi
 
-[![Version](https://img.shields.io/badge/version-2.5.5-0756d8?style=for-the-badge)](VERSION)
-[![License](https://img.shields.io/badge/license-MIT-00a86b?style=for-the-badge)](LICENSE)
-[![Platform](https://img.shields.io/badge/Windows-x86%20%7C%20x64%20%7C%20ARM64-0078d4?style=for-the-badge&logo=windows)](BUILD.md)
-[![Privacy](https://img.shields.io/badge/telemetry-none-5427c7?style=for-the-badge)](SECURITY.md)
+| Phím tắt | Chức năng | Ví dụ |
+|---|---|---|
+| Ctrl+Shift+1 | Giải mã CVNSS4.0 bằng lõi 5.1 | `tizb vidf` → `tiếng việt` |
+| Ctrl+Shift+2 | Gõ Telex, VNI hoặc kết hợp phím chữ và số | `tieengs` và `tieng61` → `tiếng` |
+| Ctrl+Shift+3 | Nhận cả ba kiểu gõ trong cùng câu | `tieengs viet65 qyl` → `tiếng việt quỳ` |
+| Ctrl+Shift+4 | Gõ chữ không dấu và phục hồi khi kết thúc mỗi từ | Dự đoán từ đang gõ dựa vào từ vừa xác nhận |
+| Ctrl+Shift+0 | Đổi cách đọc của từ hiện tại ở chế độ tự động hoặc CVNSS4.0 | `ses` có thể là `sé` hoặc `sẽ` |
+| Ctrl+Shift+5 | Mở Trợ lý & văn phòng | Khôi phục dấu cả đoạn, đổi kiểu gõ, chat, dịch, soát lỗi |
+| Ctrl+Shift+Space | Bật hoặc tắt bộ gõ | Nhập nguyên văn khi cần |
 
-**Nhanh · Nhẹ · Unicode · Offline · Riêng tư · Kiểm toán được · Mã nguồn mở MIT**
-</div>
+Ở chế độ tự động, BilaKey ưu tiên kết quả VNI/Telex hợp chính tả khi nhiều quy ước cùng khớp. Chế độ **Không dấu** giữ phím gốc để sửa bằng Backspace và giữ cách viết ban đầu khi hai dự đoán sát điểm nhau. Trong **Trợ lý → Khôi phục dấu cả đoạn**, mô hình xét cả từ phía sau. Ví dụ, `Toi mua doi dep moi.` cho kết quả `Tôi mua đôi dép mới.` Ô trạng thái liệt kê các từ nên xem lại. Tên riêng và từ đồng âm vẫn cần người viết quyết định.
 
----
+Trong Trợ lý, có thể dán văn bản và chọn chiều **VNI/Telex/CVNSS4.0 → Unicode NFC** hoặc **Unicode → Telex, VNI, CVNSS4.0**. Telex và VNI ở chiều xuất là chuỗi phím có thể gõ lại. Các mã CVNSS4.0 nhập nhằng dùng chính sách chọn ứng viên của lõi. [Quy tắc CVNSS4.0](docs/CVNSS_CORE_SPEC.md)
 
-## ✨ Giao diện mới trong 2.5.5
+## Chat và văn phòng
 
-BilaKey PC 2.5.5 nâng cấp toàn diện lớp UI/UX Win32:
+1. Từ khay hệ thống chọn **Cấu hình DeepSeek và Harness**, dán khóa API cá nhân, chọn mô hình rồi nhấn **Lưu cấu hình**. Mặc định là `deepseek-flash`. Windows DPAPI bảo vệ khóa theo tài khoản hiện tại. [Tài liệu API DeepSeek](https://api-docs.deepseek.com/)
+2. Mở **Trợ lý** và chọn **Chat**, **Dịch** hoặc **Soát chính tả**. **Gửi DeepSeek** gửi nội dung qua HTTPS. Chat giữ tối đa 10 cặp hỏi–đáp gần nhất trong RAM. Dịch và soát lỗi chỉ gửi đoạn đang xử lý. Có thể dừng câu trả lời đang phát hoặc bắt đầu một cuộc chat mới. [Giao diện tham khảo của DeepSeek](https://github.com/deepseek-ai/chat-demo)
+3. Chọn **Email và lịch** từ Trợ lý để đưa kết quả vào một bản soạn mới, hoặc mở từ khay hệ thống để soạn từ đầu. **Mở thư để gửi** chuyển người nhận, tiêu đề và nội dung sang ứng dụng email mặc định. Người dùng duyệt thư và nhấn Gửi trong ứng dụng đó.
+4. Để tạo lịch, nhập tiêu đề, thời gian bắt đầu và kết thúc theo giờ địa phương, rồi chọn **Lưu lịch .ics**. **Số tuần = 1** tạo một sự kiện. **Số tuần = 15** tạo 15 buổi học cùng thứ và giờ, kể cả buổi đầu. Mở tệp để nhập vào Outlook hoặc ứng dụng lịch. Tạo một chuỗi cho mỗi khung giờ khác nhau của thời khóa biểu.
 
-- cửa sổ chính **1000 × 650 px**, rộng và dễ đọc hơn, tương đương khoảng một phần tư màn hình Full HD;
-- logo chữ **B**, tên sản phẩm và định vị “Kiểu gõ dấu chữ tiếng Việt” được đặt ở vùng nhận diện riêng;
-- hai thẻ kiểu gõ lớn, nhấn trực tiếp: **CVNSS4.0 · LÕI** và **VNI/TELEX · TỰ ĐỘNG**;
-- thanh trạng thái riêng cho bật/tắt, kiểu gõ hiện hành và Unicode;
-- thanh phím tắt riêng, không còn chen vào trạng thái;
-- khu vực **THÔNG TIN** giải thích hai kiểu gõ và ghi rõ tác giả, dự án, giấy phép;
-- năm nút thao tác lớn: **BẬT/TẮT · MỞ RỘNG · THÔNG TIN · HƯỚNG DẪN · THOÁT**;
-- bảng màu xanh–trắng, chữ Segoe UI lớn hơn và độ tương phản tốt hơn.
+## Harness Open Source
 
-Dòng nhận diện trong ứng dụng:
+Mục **Cấu hình → Chạy Harness cục bộ** khởi động nền tảng `harness/harness` thật qua Docker Desktop ở chế độ Linux containers. Lần đầu Docker tải image, tạo container `bilakey-harness` và volume `bilakey-harness-data`. Giao diện web mở ở `http://127.0.0.1:3000` khi dịch vụ sẵn sàng. Có thể đánh dấu **Khởi động Harness cục bộ cùng BilaKey**. Máy đã có máy chủ Harness dùng trường **Địa chỉ máy chủ Harness → Mở địa chỉ**. Đăng nhập và cấu hình kho, pipeline hoặc runner trong Harness. [Mã nguồn và cách vận hành Harness](https://github.com/harness/harness)
 
-> **CVNSS4.0 Core, Unicode, riêng tư, kiểm toán được**  
-> **Kiểu gõ dấu chữ tiếng Việt**
+## Dành cho nhà phát triển
 
-## ⌨️ Hai kiểu gõ
-
-| Kiểu gõ | Giải thích |
-|---|---|
-| 🧠 **CVNSS4.0** | Kiểu gõ chuyên dụng lấy CVNSS4.0 làm lõi trung tâm, có candidate graph và resolver kiểm toán được. |
-| 🔁 **VNI/Telex hợp nhất** | Gõ theo VNI hoặc Telex trong cùng một chế độ; hệ thống tự nhận dạng và xuất Unicode tiếng Việt. |
-
-```text
-Telex       tieengs   → tiếng
-VNI         tieng61   → tiếng
-Kết hợp     vieet5    → việt
-Kết hợp     d9oongf   → đồng
-CVNSS4.0    qyl       → quỳ
-```
-
-Cấu hình cũ `Telex`, `VNI` hoặc `Telex/VNI` tiếp tục được tự động chuyển sang `VNI/Telex`.
-
-## 📦 Tải trực tiếp
-
-| Thiết bị | Liên kết |
-|---|---|
-| **Windows x64 — khuyến nghị** | [BilaKey-PC-2.5.5-CVNSS-Core-x64.exe](https://github.com/xulytiengviet/BilaKey_PC/releases/download/2.5.5/BilaKey-PC-2.5.5-CVNSS-Core-x64.exe) |
-| **Windows ARM64 / Snapdragon** | [BilaKey-PC-2.5.5-CVNSS-Core-arm64.exe](https://github.com/xulytiengviet/BilaKey_PC/releases/download/2.5.5/BilaKey-PC-2.5.5-CVNSS-Core-arm64.exe) |
-| **Windows x86 32-bit** | [BilaKey-PC-2.5.5-CVNSS-Core-x86.exe](https://github.com/xulytiengviet/BilaKey_PC/releases/download/2.5.5/BilaKey-PC-2.5.5-CVNSS-Core-x86.exe) |
-| **Gói đầy đủ Windows ZIP** | [BilaKey-PC-2.5.5-Windows.zip](https://github.com/xulytiengviet/BilaKey_PC/releases/download/2.5.5/BilaKey-PC-2.5.5-Windows.zip) |
-| **Bảng kiểm tra SHA-256** | [SHA256SUMS-2.5.5.txt](https://github.com/xulytiengviet/BilaKey_PC/releases/download/2.5.5/SHA256SUMS-2.5.5.txt) |
-
-Workflow chỉ kết thúc khi xác minh đủ **3 EXE + ZIP + SHA-256**.
-
-> Bản portable chưa ký Authenticode; Windows SmartScreen có thể cảnh báo ở lần chạy đầu. Chỉ tải từ Release chính thức và kiểm tra SHA-256.
-
-## 🎛️ Phím tắt
-
-| Phím | Tác vụ |
-|---|---|
-| `Ctrl+Shift+Space` | Bật/tắt BilaKey |
-| `Ctrl+Shift+1` | Chọn CVNSS4.0 |
-| `Ctrl+Shift+2` | Chọn VNI/Telex |
-| `Ctrl+Shift+0` | Đổi ứng viên CVNSS4.0 |
-| `Shift` một lần | Viết hoa một từ |
-| `Shift` hai lần | Bật/tắt BilaCaps |
-
-## 🔨 Build từ mã nguồn
-
-```bash
-git clone https://github.com/xulytiengviet/BilaKey_PC.git
-cd BilaKey_PC
+```sh
 go test ./...
-GO_BIN=go scripts/build_release.sh
+go run ./cmd/bilakey-cli -method auto -text "tieengs viet65 qyl"
+go run ./cmd/bilakey-cli -method unicode -to cvnss -text "Tiếng Việt"
+go run ./cmd/bilakey-cli -method plain -text "Toi mua doi dep moi."
 ```
 
-Yêu cầu: Go 1.23+, Node.js 22+, Python 3.12+, `g++` và `xz`.
+Lõi Win32, khôi phục dấu và soạn lịch dùng dữ liệu cục bộ. Trợ lý gọi DeepSeek theo thao tác gửi. Bộ cài và các tệp portable có SHA-256. [Build và kiểm thử](BUILD.md) · [Quyền riêng tư](SECURITY.md) · [Giấy phép thành phần](THIRD_PARTY_NOTICES.md)
 
-## 🔐 Quyền riêng tư
-
-BilaKey không có telemetry, quảng cáo, tài khoản người dùng hoặc network runtime. Quy tắc được nhúng tĩnh; cấu hình được ghi atomic trong thư mục người dùng.
-
-## 🤝 Ghi nhận
-
-- **Tác giả và phát triển:** **Long Ngo**.
-- **Dự án nền tảng:** **CVNSS4.0**.
-- **Hỗ trợ CVNSS4.0:** **NNC Trần Tư Bình** và cộng đồng CVNSS4.0/BilaKey.
-- **Cộng đồng:** [CVNSS4.0 và Bộ gõ BilaKey](https://www.facebook.com/groups/251479779599477).
-- **Giấy phép:** **MIT**.
-
-```text
-Copyright (c) 2026 Long Ngo
-```
+Long Ngo phát triển BilaKey PC. Ghi nhận NNC Trần Tư Bình và cộng đồng CVNSS4.0. [Giấy phép MIT của BilaKey PC](LICENSE) [Cộng đồng CVNSS4.0 và Bộ gõ BilaKey](https://www.facebook.com/groups/251479779599477)
